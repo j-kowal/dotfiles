@@ -36,3 +36,4 @@ background-blur = macos-glass-regular
 background-opacity = 0.9
 font-size = 14
 font-family = JetBrainsMono NF
+command = /opt/homebrew/bin/tmux new-session -A -s main
