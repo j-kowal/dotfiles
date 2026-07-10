@@ -1,3 +1,37 @@
+local function pio_root()
+	local start = vim.fn.bufname("%") ~= "" and vim.fs.dirname(vim.fn.bufname("%")) or vim.fn.getcwd()
+	local path = vim.fs.find("platformio.ini", { upward = true, limit = 1, path = start })
+	return path[1] and vim.fs.dirname(path[1]) or vim.fn.getcwd()
+end
+
+local function ensure_normal_win()
+	if vim.fn.win_gettype(0) ~= "popup" then
+		return
+	end
+	for i = 1, vim.fn.winnr("$") do
+		local w = vim.fn.win_getid(i)
+		if vim.fn.win_gettype(w) ~= "popup" then
+			vim.api.nvim_set_current_win(w)
+			return
+		end
+	end
+	vim.cmd("botright new")
+end
+
+local terms = {}
+
+local function pio_term(cmd, close_on_exit)
+	if not terms[cmd] then
+		terms[cmd] = require("toggleterm.terminal").Terminal:new({
+			cmd = cmd,
+			close_on_exit = close_on_exit,
+			dir = pio_root(),
+			direction = "horizontal",
+		})
+	end
+	return terms[cmd]
+end
+
 return {
 	-- Toggleterm for PlatformIO commands
 	{
@@ -12,59 +46,56 @@ return {
 			{
 				"<leader>pu",
 				function()
-					require("toggleterm.terminal").Terminal
-						:new({ cmd = "pio run --target upload", close_on_exit = false })
-						:toggle()
+					ensure_normal_win()
+					pio_term("pio run --target upload", true):toggle()
 				end,
 				desc = "PlatformIO: Upload",
 			},
 			{
 				"<leader>pb",
 				function()
-					require("toggleterm.terminal").Terminal:new({ cmd = "pio run", close_on_exit = false }):toggle()
+					ensure_normal_win()
+					pio_term("pio run && pio run -t compiledb", true):toggle()
 				end,
 				desc = "PlatformIO: Build",
 			},
 			{
 				"<leader>pm",
 				function()
-					require("toggleterm.terminal").Terminal
-						:new({ cmd = "pio device monitor", close_on_exit = true })
-						:toggle()
+					ensure_normal_win()
+					pio_term("pio device monitor", true):toggle()
 				end,
 				desc = "PlatformIO: Serial Monitor",
 			},
 			{
 				"<leader>pc",
 				function()
-					require("toggleterm.terminal").Terminal
-						:new({ cmd = "pio run --target clean", close_on_exit = false })
-						:toggle()
+					ensure_normal_win()
+					pio_term("pio run --target clean", true):toggle()
 				end,
 				desc = "PlatformIO: Clean",
 			},
 			{
 				"<leader>pi",
 				function()
-					require("toggleterm.terminal").Terminal:new({ cmd = "pio init", close_on_exit = false }):toggle()
+					ensure_normal_win()
+					pio_term("pio init", true):toggle()
 				end,
 				desc = "PlatformIO: Init ESP32 project",
 			},
 			{
 				"<leader>pl",
 				function()
-					require("toggleterm.terminal").Terminal
-						:new({ cmd = "pio pkg install", close_on_exit = false })
-						:toggle()
+					ensure_normal_win()
+					pio_term("pio pkg install", true):toggle()
 				end,
 				desc = "PlatformIO: Install libraries",
 			},
 			{
 				"<leader>pd",
 				function()
-					require("toggleterm.terminal").Terminal
-						:new({ cmd = "pio device list", close_on_exit = false })
-						:toggle()
+					ensure_normal_win()
+					pio_term("pio device list", false):toggle()
 				end,
 				desc = "PlatformIO: List devices",
 			},
